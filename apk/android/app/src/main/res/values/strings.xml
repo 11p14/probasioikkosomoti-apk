@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">প্রবাসী ঐক্য সমবায় সমিতি</string>
+    <string name="title_activity_main">প্রবাসী ঐক্য সমবায় সমিতি</string>
+    <string name="package_name">com.proboshoikko.somiti</string>
+    <string name="custom_url_scheme">com.proboshoikko.somiti</string>
+</resources>

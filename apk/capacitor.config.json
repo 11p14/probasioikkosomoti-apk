@@ -1,0 +1,14 @@
+{
+  "appId": "com.proboshoikko.somiti",
+  "appName": "প্রবাসী ঐক্য সমবায় সমিতি",
+  "webDir": "www",
+  "backgroundColor": "#14532d",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "proboshoikko-somiti-apk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "প্রবাসী ঐক্য সমবায় সমিতি — Android অ্যাপ (Capacitor)",
+  "scripts": {
+    "www": "node build-www.js",
+    "sync": "node build-www.js && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/cli": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/share": "8.0.3",
+    "@supabase/supabase-js": "2.45.4",
+    "html2canvas": "1.4.1",
+    "jspdf": "2.5.1"
+  }
+}
