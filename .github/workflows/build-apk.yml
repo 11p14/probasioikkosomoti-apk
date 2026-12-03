@@ -1,0 +1,68 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'index.html'
+      - 'script.js'
+      - 'style.css'
+      - 'manifest.json'
+      - 'logo.png'
+      - 'icons/**'
+      - 'apk/**'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apk/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: ওয়েব ফাইল থেকে www তৈরি ও Android প্রজেক্টে সিঙ্ক
+        working-directory: apk
+        run: |
+          npm ci
+          node build-www.js
+          npx cap sync android
+
+      - name: APK বিল্ড (release, সাইন করা)
+        working-directory: apk/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: APK-র নাম ঠিক করা
+        run: cp apk/android/app/build/outputs/apk/release/app-release.apk proboshoikko-somiti.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proboshoikko-somiti-apk
+          path: proboshoikko-somiti.apk
+
+      - name: ডাউনলোড লিংকসহ Release প্রকাশ (apk-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --target "${{ github.sha }}" --title "Android APK (সর্বশেষ)" --notes "build=0"
+          gh release upload apk-latest proboshoikko-somiti.apk --clobber
+          # APK আপলোডের পরে নোট বদলাই, যাতে অ্যাপ নতুন নম্বর দেখার আগেই ফাইল প্রস্তুত থাকে
+          gh release edit apk-latest --notes "build=${{ github.run_number }} — $(date -u +'%Y-%m-%d %H:%M') UTC"
