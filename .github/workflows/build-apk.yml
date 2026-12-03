@@ -1,68 +1,158 @@
 name: Build Android APK
+2
 
+3
 on:
+4
   workflow_dispatch:
+5
+
+
   push:
+6
     branches: [main, master]
+7
     paths:
+8
       - 'index.html'
+9
       - 'script.js'
+10
       - 'style.css'
+11
       - 'manifest.json'
+12
       - 'logo.png'
+13
       - 'icons/**'
+14
       - 'apk/**'
+15
       - '.github/workflows/build-apk.yml'
+16
 
+17
 permissions:
+18
   contents: write
+19
 
+20
 jobs:
+21
   apk:
+22
     runs-on: ubuntu-latest
+23
     timeout-minutes: 30
+24
     steps:
+25
       - uses: actions/checkout@v4
+26
 
+27
+      - name: ফাইল যাচাই (কোনো ফাইল না উঠলে কারণ পরিষ্কার দেখাবে)
+28
+        run: |
+29
+          missing=0
+30
+          for f in apk/package.json apk/package-lock.json apk/capacitor.config.json apk/build-www.js \
+31
+                   apk/android/gradlew apk/android/gradle/wrapper/gradle-wrapper.jar apk/android/app/build.gradle \
+32
+                   apk/android/app/proboshoikko.keystore index.html script.js style.css manifest.json logo.png icons/icon-512.png; do
+33
+            if [ ! -f "$f" ]; then echo "::error::রিপোতে এই ফাইলটি নেই: $f"; missing=1; fi
+34
+          done
+35
+          if [ "$missing" = "1" ]; then echo "::error::apk ফোল্ডারটি পুরোপুরি আপলোড হয়নি। পুরো apk ফোল্ডার রিপোতে আপলোড করে আবার Run workflow দিন।"; exit 1; fi
+36
+
+37
       - uses: actions/setup-node@v4
+38
         with:
+39
           node-version: 22
+40
           cache: npm
+41
           cache-dependency-path: apk/package-lock.json
+42
 
+43
       - uses: actions/setup-java@v4
+44
         with:
+45
           distribution: temurin
+46
           java-version: 21
+47
 
+48
       - uses: android-actions/setup-android@v3
+49
 
+50
       - name: ওয়েব ফাইল থেকে www তৈরি ও Android প্রজেক্টে সিঙ্ক
+51
         working-directory: apk
+52
         run: |
+53
           npm ci
+54
           node build-www.js
+55
           npx cap sync android
+56
 
+57
       - name: APK বিল্ড (release, সাইন করা)
+58
         working-directory: apk/android
+59
         run: |
+60
           chmod +x gradlew
+61
           ./gradlew assembleRelease --no-daemon
+62
 
+63
       - name: APK-র নাম ঠিক করা
+64
         run: cp apk/android/app/build/outputs/apk/release/app-release.apk proboshoikko-somiti.apk
+65
 
+66
       - uses: actions/upload-artifact@v4
+67
         with:
+68
           name: proboshoikko-somiti-apk
+69
           path: proboshoikko-somiti.apk
+70
 
+71
       - name: ডাউনলোড লিংকসহ Release প্রকাশ (apk-latest)
+72
         env:
+73
           GH_TOKEN: ${{ github.token }}
+74
         run: |
+75
           gh release view apk-latest >/dev/null 2>&1 || gh release create apk-latest --target "${{ github.sha }}" --title "Android APK (সর্বশেষ)" --notes "build=0"
+76
           gh release upload apk-latest proboshoikko-somiti.apk --clobber
+77
           # APK আপলোডের পরে নোট বদলাই, যাতে অ্যাপ নতুন নম্বর দেখার আগেই ফাইল প্রস্তুত থাকে
+78
           gh release edit apk-latest --notes "build=${{ github.run_number }} — $(date -u +'%Y-%m-%d %H:%M') UTC"
+79
